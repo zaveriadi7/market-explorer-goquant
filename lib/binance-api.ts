@@ -51,19 +51,18 @@ export interface ProcessedMarketData {
 }
 
 class BinanceAPI {
-  private baseUrl = "https://api.binance.com/api/v3"
+  private baseUrl = "/api/binance"
 
   // Get historical data
   async getKlineData(symbol: string, interval: "1d" | "1w" | "1M", limit = 30): Promise<BinanceKlineData[]> {
     try {
-      const response = await fetch(`${this.baseUrl}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`)
+      const response = await fetch(`${this.baseUrl}/kline?symbol=${symbol}&interval=${interval}&limit=${limit}`)
 
       if (!response.ok) {
         throw new Error(`Binance API error: ${response.status}`)
       }
 
       const data = await response.json()
-      console.log("hehe",data)
       return data.map((kline: any[]) => ({
         openTime: kline[0],
         open: kline[1],
@@ -86,7 +85,7 @@ class BinanceAPI {
   // Get 24hr ticker for the coin
   async get24hrTicker(symbol: string): Promise<BinanceTicker24hr> {
     try {
-      const response = await fetch(`${this.baseUrl}/ticker/24hr?symbol=${symbol}`)
+      const response = await fetch(`${this.baseUrl}/ticker?symbol=${symbol}`)
       if (!response.ok) {
         throw new Error(`Binance API error: ${response.status}`)
       }

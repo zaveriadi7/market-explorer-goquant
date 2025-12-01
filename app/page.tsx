@@ -1,292 +1,161 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { TopNavigation } from "@/components/top-navigation";
-import { LeftSidebar } from "@/components/left-sidebar";
-import { CalendarGrid } from "@/components/calendar-grid";
-import { DetailPanel } from "@/components/detail-panel";
-import { AnimatedMarketOverview } from "@/components/charts/animated-market-overview";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { TrendingUp, Zap, Shield, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Menu, X, BarChart3, Calendar, Sparkles, Zap } from "lucide-react";
-import { useRealtimeData } from "@/hooks/use-realtime-data";
-import { useTechnicalData } from "@/hooks/use-technical-data";
-import { wsManager } from "@/lib/websocket-manager";
-import { cn } from "@/lib/utils";
-import { Toaster } from "sonner";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import Link from "next/link";
 
-export default function MarketSeasonalityExplorer() {
-  const [selectedInstrument, setSelectedInstrument] = useState("BTC/USDT");
-  const [timeframe, setTimeframe] = useState("Daily");
-  const [selectedMetrics, setSelectedMetrics] = useState([
-    "Volatility",
-    "Performance",
-  ]);
-  const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [leftSidebarOpen, setLeftSidebarOpen] = useState(false);
-  const [rightPanelOpen, setRightPanelOpen] = useState(false);
-  const [currentView, setCurrentView] = useState<"calendar" | "charts">(
-    "calendar"
-  );
+export default function HomePage() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
 
-  const {
-    data: marketData,
-    ticker,
-    isConnected,
-    priceChange,
-    loading,
-    lastUpdated,
-    refetch,
-  } = useRealtimeData(selectedInstrument.replace("/", ""), timeframe);
-
-  const { technicalData } = useTechnicalData(
-    selectedInstrument.replace("/", ""),
-    timeframe
-  );
-
-  const handleDateSelect = (date: string) => {
-    setSelectedDate(date);
-    setRightPanelOpen(true);
-  };
-
-  // Cleanup WebSocket connections on unmount
   useEffect(() => {
-    return () => {
-      wsManager.cleanup();
-    };
-  }, []);
-
-  const currentPrice = ticker ? Number.parseFloat(ticker.lastPrice) : undefined;
-  function mapTimeframe(view: string): "1d" | "1w" | "1M" {
-    switch (view) {
-      case "Daily":
-        return "1d";
-      case "Weekly":
-        return "1w";
-      case "Monthly":
-        return "1M";
-      default:
-        return "1d"; // Fallback
+    if (status === "authenticated") {
+      router.push("/dashboard");
     }
+  }, [status, router]);
+
+  if (status === "loading") {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-green-400/30 border-t-green-400 rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-white text-lg">Loading...</p>
+        </div>
+      </div>
+    );
   }
-  
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900 text-white relative overflow-hidden">
       {/* Animated background */}
       <div className="absolute inset-0 bg-gradient-to-br from-green-500/5 via-transparent to-blue-500/5 animate-pulse"></div>
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-green-900/20 via-transparent to-transparent"></div>
-      <Toaster richColors position="top-right" />
+      
+      {/* Floating elements */}
+      <div className="absolute top-20 left-10 w-20 h-20 bg-green-500/10 rounded-full animate-bounce delay-1000"></div>
+      <div className="absolute top-40 right-20 w-16 h-16 bg-blue-500/10 rounded-full animate-bounce delay-2000"></div>
+      <div className="absolute bottom-20 left-1/4 w-12 h-12 bg-purple-500/10 rounded-full animate-bounce delay-3000"></div>
 
-      <div className="relative">
-        <TopNavigation
-          isConnected={isConnected}
-          currentPrice={currentPrice}
-          priceChange={priceChange}
-        />
-
-        <div className="flex h-[calc(100vh-80px)]">
-          {/* Enhanced Mobile menu button */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className={cn(
-              "fixed top-4 right-4 z-50 md:hidden transition-all duration-500 transform hover:scale-110 group",
-              "bg-gray-900/80 backdrop-blur-xl hover:bg-gray-800/80 border border-gray-700/50 shadow-2xl rounded-xl w-9 h-9",
-              leftSidebarOpen && "rotate-180"
-            )}
-            onClick={() => setLeftSidebarOpen(!leftSidebarOpen)}
-          >
-            <div className="absolute -inset-1 bg-gradient-to-r from-green-400/20 to-blue-500/20 rounded-xl blur opacity-25 group-hover:opacity-75 transition duration-300"></div>
-            {leftSidebarOpen ? (
-              <X className="h-5 w-5 relative z-10" />
-            ) : (
-              <Menu className="h-5 w-5 relative z-10" />
-            )}
-          </Button>
-
-          {/* Left Sidebar */}
-          <div
-            className={cn(
-              "fixed inset-y-0 left-0 top-0 z-40 w-80 transform transition-all duration-700 ease-in-out",
-              "md:relative md:top-0 md:translate-x-0 md:z-0",
-              leftSidebarOpen ? "translate-x-0" : "-translate-x-full",
-              "shadow-2xl md:shadow-none"
-            )}
-          >
-            <LeftSidebar
-              selectedInstrument={selectedInstrument}
-              setSelectedInstrument={setSelectedInstrument}
-              timeframe={timeframe}
-              setTimeframe={setTimeframe}
-              selectedMetrics={selectedMetrics}
-              setSelectedMetrics={setSelectedMetrics}
-              isConnected={isConnected}
-              lastUpdated={lastUpdated}
-              onRefresh={refetch}
-            />
-          </div>
-
-          {/* Enhanced Mobile overlay */}
-          {leftSidebarOpen && (
-            <div
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 md:hidden transition-all duration-500"
-              onClick={() => setLeftSidebarOpen(false)}
-            />
-          )}
-
-          {/* Enhanced Main Content */}
-          <div className="flex-1 flex flex-col min-w-0 bg-gradient-to-br from-gray-900/30 to-black/30 backdrop-blur-sm">
-            {/* Enhanced View Toggle */}
-            <div className="relative p-6  bg-black/10 backdrop-blur-xl">
-              <div className="absolute inset-0 bg-gradient-to-r from-green-500/5 via-transparent to-blue-500/5"></div>
-              <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-6">
-                {/* Button Group */}
-                <div className="flex flex-row items-center justify-start gap-2 sm:gap-3 w-full overflow-x-auto">
-                  <Button
-                    variant={currentView === "calendar" ? "default" : "outline"}
-                    size="lg"
-                    onClick={() => setCurrentView("calendar")}
-                    className={cn(
-                      "transition-all duration-500 transform hover:scale-105 shadow-lg rounded-xl h-10 sm:h-12 px-4 sm:px-6 text-sm sm:text-base min-w-[130px] sm:min-w-0 group relative overflow-hidden",
-                      currentView === "calendar"
-                        ? "bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white border-green-600/50 shadow-green-600/25"
-                        : "bg-black/30 hover:bg-gray-800/50 text-gray-300 hover:text-white border-gray-700/50 hover:border-gray-600/50 backdrop-blur-sm"
-                    )}
-                  >
-                    {currentView === "calendar" && (
-                      <div className="absolute inset-0 bg-gradient-to-r from-green-400/20 to-green-600/20 animate-pulse" />
-                    )}
-                    <Calendar className="w-4 h-4 sm:w-5 sm:h-5 sm:mr-3 relative z-10" />
-                    <span className="text-xs font-bold relative z-10 whitespace-nowrap">
-                      Calendar View
-                    </span>
-                    {currentView === "calendar" && (
-                      <Sparkles className="hidden sm:block w-3.5 h-3.5 sm:w-4 sm:h-4 ml-1 relative z-10" />
-                    )}
-                  </Button>
-
-                  <Button
-                    variant={currentView === "charts" ? "default" : "outline"}
-                    size="lg"
-                    onClick={() => setCurrentView("charts")}
-                    className={cn(
-                      "transition-all duration-500 transform hover:scale-105 shadow-lg rounded-xl h-10 sm:h-12 px-4 sm:px-6 text-sm sm:text-base min-w-[130px] sm:min-w-0 group relative overflow-hidden",
-                      currentView === "charts"
-                        ? "bg-gradient-to-r from-gray-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white border-blue-600/50 shadow-blue-600/25"
-                        : "bg-black/30 hover:bg-gray-800/50 text-white hover:text-white border-gray-700/50 hover:border-gray-600/50 backdrop-blur-sm"
-                    )}
-                  >
-                    {currentView === "charts" && (
-                      <div className="absolute inset-0 bg-gradient-to-r from-blue-400/20 to-blue-600/20 animate-pulse" />
-                    )}
-                    <BarChart3 className="w-2 h-2 sm:w-5 sm:h-5  sm:mr-3 relative z-10" />
-                    <span className="font-bold relative z-10 whitespace-nowrap">
-                      Charts & Analytics
-                    </span>
-                    {currentView === "charts" && (
-                      <Zap className="hidden sm:block w-3.5 h-3.5 sm:w-4 sm:h-4 ml-1 relative z-10" />
-                    )}
-                  </Button>
-                </div>
-
-                {/* Enhanced Status indicators - hidden on mobile */}
-                <div className="hidden sm:flex items-center space-x-4">
-                  <div className="relative group">
-                    <div className="absolute -inset-1 bg-gradient-to-r from-green-400/20 to-blue-500/20 rounded-lg blur opacity-25 group-hover:opacity-75 transition duration-300"></div>
-                    <div className="relative flex items-center space-x-2 px-4 py-2 bg-gray-900/50 rounded-lg border border-gray-700/50 backdrop-blur-sm">
-                      <div
-                        className={cn(
-                          "w-2 h-2 rounded-full",
-                          isConnected
-                            ? "bg-green-400 animate-pulse"
-                            : "bg-blue-400"
-                        )}
-                      ></div>
-                      <span className="text-sm text-gray-300 font-bold">
-                        {marketData.length} data points
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="relative group">
-                    <div className="absolute -inset-1 bg-gradient-to-r from-purple-400/20 to-pink-500/20 rounded-lg blur opacity-25 group-hover:opacity-75 transition duration-300"></div>
-                    <div className="relative flex items-center space-x-2 px-4 py-2 bg-gray-900/50 rounded-lg border border-gray-700/50 backdrop-blur-sm">
-                      <Sparkles className="w-4 h-4 text-purple-400" />
-                      <span className="text-sm text-gray-300 font-bold">
-                        {selectedMetrics.length} metrics active
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+      <div className="relative z-10">
+        {/* Navigation */}
+        <nav className="flex items-center justify-between p-6">
+          <div className="flex items-center space-x-2">
+            <div className="w-10 h-10 bg-gradient-to-r from-green-500 to-blue-500 rounded-xl flex items-center justify-center">
+              <TrendingUp className="w-6 h-6 text-white" />
             </div>
+            <span className="text-2xl font-bold text-white">CryptoTrader Pro</span>
+          </div>
+          <div className="flex space-x-4">
+            <Link href="/auth/signin">
+              <Button variant="outline" className="bg-gray-800/50 border-gray-600/50 text-white hover:bg-gray-700/50">
+                Sign In
+              </Button>
+            </Link>
+            <Link href="/auth/signup">
+              <Button className="bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700">
+                Get Started
+              </Button>
+            </Link>
+          </div>
+        </nav>
 
-            {/* Enhanced Content Area */}
-            <div className="flex-1 overflow-auto relative">
-              {currentView === "calendar" ? (
-                <CalendarGrid
-                  timeframe={timeframe}
-                  selectedMetrics={selectedMetrics}
-                  onDateSelect={handleDateSelect}
-                  selectedDate={selectedDate}
-                  selectedInstrument={selectedInstrument}
-                  currentPrice={currentPrice}
-                />
-              ) : (
-                <div className="p-6">
-                  {timeframe === "Daily" ? (
-                    <AnimatedMarketOverview
-                      data={marketData}
-                      technicalData={technicalData}
-                      currentPrice={currentPrice}
-                      priceChange={priceChange}
-                      isConnected={isConnected}
-                      loading={loading}
-                      selectedInstrument={selectedInstrument}
-                    />
-                  ) : (
-                    <div className="text-center text-gray-400 text-lg p-12">
-                      Charts are only available in Daily mode.
-                    </div>
-                  )}
-                </div>
-              )}
+        {/* Hero Section */}
+        <div className="container mx-auto px-6 py-20">
+          <div className="text-center max-w-4xl mx-auto">
+            <h1 className="text-5xl md:text-7xl font-bold mb-6 bg-gradient-to-r from-green-400 via-blue-400 to-purple-400 bg-clip-text text-transparent">
+              Trade Crypto Like a Pro
+            </h1>
+            <p className="text-xl md:text-2xl text-gray-300 mb-8 leading-relaxed">
+              Advanced analytics, real-time data, and powerful trading tools all in one platform. 
+              Start your cryptocurrency journey today.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Link href="/auth/signup">
+                <Button size="lg" className="bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 text-lg px-8 py-4 h-14">
+                  <Zap className="w-5 h-5 mr-2" />
+                  Start Trading Now
+                </Button>
+              </Link>
+              <Link href="/auth/signin">
+                <Button size="lg" variant="outline" className="bg-gray-800/50 border-gray-600/50 text-white hover:bg-gray-700/50 text-lg px-8 py-4 h-14">
+                  View Demo
+                </Button>
+              </Link>
             </div>
           </div>
-
-          {/* Right Panel */}
-          <DetailPanel
-            isOpen={rightPanelOpen}
-            onClose={() => setRightPanelOpen(false)}
-            selectedDate={selectedDate}
-            selectedInstrument={selectedInstrument}
-            timeframe={mapTimeframe(timeframe)}
-          />
         </div>
 
-        {/* Enhanced Loading overlay */}
-        {loading && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center">
-            <div className="relative group">
-              <div className="absolute -inset-4 bg-gradient-to-r from-green-400/20 to-blue-500/20 rounded-2xl blur opacity-75 animate-pulse"></div>
-              <div className="relative bg-gray-900/90 rounded-2xl p-8 border border-gray-700/50 shadow-2xl backdrop-blur-xl">
-                <div className="flex items-center space-x-6">
-                  <div className="relative">
-                    <div className="w-12 h-12 border-4 border-green-400/30 border-t-green-400 rounded-full animate-spin"></div>
-                    <div className="absolute inset-2 w-8 h-8 border-4 border-blue-400/30 border-t-blue-400 rounded-full animate-spin animate-reverse"></div>
-                  </div>
-                  <div>
-                    <div className="text-white font-bold text-lg">
-                      Loading Market Data
-                    </div>
-                    <div className="text-gray-400 text-sm">
-                      Fetching real-time information...
-                    </div>
-                  </div>
+        {/* Features Section */}
+        <div className="container mx-auto px-6 py-20">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <Card className="bg-gray-900/50 backdrop-blur-xl border-gray-700/50 hover:border-green-500/50 transition-all duration-300">
+              <CardHeader>
+                <div className="w-12 h-12 bg-green-500/20 rounded-lg flex items-center justify-center mb-4">
+                  <BarChart3 className="w-6 h-6 text-green-400" />
                 </div>
-              </div>
-            </div>
+                <CardTitle className="text-white">Advanced Analytics</CardTitle>
+                <CardDescription className="text-gray-400">
+                  Real-time market data, technical indicators, and comprehensive charts to make informed trading decisions.
+                </CardDescription>
+              </CardHeader>
+            </Card>
+
+            <Card className="bg-gray-900/50 backdrop-blur-xl border-gray-700/50 hover:border-blue-500/50 transition-all duration-300">
+              <CardHeader>
+                <div className="w-12 h-12 bg-blue-500/20 rounded-lg flex items-center justify-center mb-4">
+                  <TrendingUp className="w-6 h-6 text-blue-400" />
+                </div>
+                <CardTitle className="text-white">Portfolio Management</CardTitle>
+                <CardDescription className="text-gray-400">
+                  Track your investments, monitor P&L, and manage your cryptocurrency portfolio with ease.
+                </CardDescription>
+              </CardHeader>
+            </Card>
+
+            <Card className="bg-gray-900/50 backdrop-blur-xl border-gray-700/50 hover:border-purple-500/50 transition-all duration-300">
+              <CardHeader>
+                <div className="w-12 h-12 bg-purple-500/20 rounded-lg flex items-center justify-center mb-4">
+                  <Shield className="w-6 h-6 text-purple-400" />
+                </div>
+                <CardTitle className="text-white">Secure Trading</CardTitle>
+                <CardDescription className="text-gray-400">
+                  Bank-level security with encrypted transactions and secure wallet integration for peace of mind.
+                </CardDescription>
+              </CardHeader>
+            </Card>
           </div>
-        )}
+        </div>
+
+        {/* CTA Section */}
+        <div className="container mx-auto px-6 py-20">
+          <div className="text-center max-w-3xl mx-auto">
+            <h2 className="text-4xl font-bold text-white mb-6">
+              Ready to Start Your Trading Journey?
+            </h2>
+            <p className="text-xl text-gray-300 mb-8">
+              Join thousands of traders who are already making profits with our platform.
+            </p>
+            <Link href="/auth/signup">
+              <Button size="lg" className="bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 text-lg px-8 py-4 h-14">
+                <Zap className="w-5 h-5 mr-2" />
+                Get Started Free
+              </Button>
+            </Link>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <footer className="border-t border-gray-800/50 py-8">
+          <div className="container mx-auto px-6 text-center">
+            <p className="text-gray-400">
+              © 2024 CryptoTrader Pro. All rights reserved.
+            </p>
+          </div>
+        </footer>
       </div>
     </div>
   );

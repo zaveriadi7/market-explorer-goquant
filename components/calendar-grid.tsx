@@ -32,7 +32,7 @@ interface CalendarGridProps {
   onDateSelect: (date: string) => void;
   selectedDate: string | null;
   selectedInstrument: string;
-  currentPrice: number;
+  currentPrice: number | undefined;
 }
 
 interface TooltipData {
@@ -897,7 +897,7 @@ export function CalendarGrid({
               <div>
                 <div className="text-gray-400 font-medium">Current Price</div>
                 <PriceIndicator
-                  price={Number.parseFloat(currentPrice)}
+                  price={currentPrice ? Number.parseFloat(currentPrice.toString()) : 0}
                   change={priceChange}
                   className="text-lg font-mono"
                 />
